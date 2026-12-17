@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LaptopHub — Multi-Shop Laptop Marketplace &amp; Business Portal</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top Navigation -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand-group" id="brandHomeBtn">
+          <div class="brand-logo" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="4" width="18" height="12" rx="2" />
+              <path d="M2 20h20" />
+            </svg>
+          </div>
+          <div>
+            <span class="brand-name">LaptopHub</span>
+            <span class="brand-tag">Multi-Shop Finder</span>
+          </div>
+        </div>
+
+        <div id="topbarSearchWrap" class="topbar-search hidden">
+          <input
+            id="globalSearchInput"
+            type="search"
+            placeholder="Search brand, model, CPU, GPU, OS, shop or city..."
+            aria-label="Search laptops"
+          />
+          <button id="globalSearchBtn" class="btn btn-accent" type="button">Search</button>
+        </div>
+
+        <div id="topbarUserWrap" class="topbar-user hidden">
+          <div class="user-pill">
+            <span id="userRoleBadge" class="role-badge"></span>
+            <div class="user-meta">
+              <strong id="userDisplayName"></strong>
+              <small id="userSubLabel"></small>
+            </div>
+          </div>
+          <button id="logoutBtn" class="btn btn-ghost" type="button">Log Out</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- AUTH VIEW (2 Logins: Customer Login & Business Login) -->
+    <main id="authView" class="auth-shell">
+      <section class="auth-hero">
+        <div class="hero-pill">Dual-Portal Laptop Marketplace</div>
+        <h1>Find any laptop across local shops — or manage your shop's stock.</h1>
+        <p>
+          <strong>Customers</strong> can search every verified shop at once using Amazon-grade hardware filters
+          (RAM, Storage, OS, Price, Weight, Battery Life, GPU, Display &amp; more) and see exactly which shop has it in stock.
+          <strong>Shopkeepers</strong> log into their private Business account to manage specs, pricing, and out-of-stock status.
+        </p>
+
+      </section>
+
+      <section class="auth-card">
+        <div class="portal-tabs" role="tablist" aria-label="Login Portal Type">
+          <button id="tabCustomerPortal" class="portal-tab active" data-role="customer" type="button">
+            Customer Login
+          </button>
+          <button id="tabBusinessPortal" class="portal-tab" data-role="business" type="button">
+            Business (Shopkeeper) Login
+          </button>
+        </div>
+
+        <div class="auth-mode-switch">
+          <button id="modeSignInBtn" class="mode-btn active" type="button">Sign In</button>
+          <button id="modeRegisterBtn" class="mode-btn" type="button">Create Account</button>
+        </div>
+
+        <div id="authAlert" class="alert hidden" role="alert"></div>
+
+        <form id="authForm" class="auth-form">
+          <div id="registerFields" class="hidden">
+            <div class="field">
+              <label for="authFullName">Full Name</label>
+              <input id="authFullName" type="text" placeholder="e.g. Priya Verma" />
+            </div>
+            <div class="field">
+              <label for="authPhone">Phone Number</label>
+              <input id="authPhone" type="tel" placeholder="e.g. +1-555-0199" />
+            </div>
+          </div>
+
+          <div id="businessRegisterFields" class="hidden">
+            <div class="divider-label">Shop Details</div>
+            <div class="field-row">
+              <div class="field">
+                <label for="authShopName">Shop Name</label>
+                <input id="authShopName" type="text" placeholder="e.g. Nova Laptops" />
+              </div>
+              <div class="field">
+                <label for="authShopCity">City</label>
+                <input id="authShopCity" type="text" placeholder="e.g. Pune" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="authShopAddress">Shop Address</label>
+              <input id="authShopAddress" type="text" placeholder="Street, Mall / Plaza, Area" />
+            </div>
+            <div class="field">
+              <label for="authShopDesc">Short Description (Optional)</label>
+              <input id="authShopDesc" type="text" placeholder="e.g. Gaming & Ultrabook authorized dealer" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="authEmail">Email Address</label>
+            <input id="authEmail" type="email" required placeholder="you@example.com" />
+          </div>
+          <div class="field">
+            <label for="authPassword">Password</label>
+            <input id="authPassword" type="password" required placeholder="Minimum 6 characters" />
+          </div>
+
+          <button id="authSubmitBtn" class="btn btn-primary btn-full" type="submit">
+            Sign In as Customer
+          </button>
+        </form>
+
+        <div class="demo-box">
+          <div class="demo-header">
+            <span>Quick Demo Accounts</span>
+            <small>Password: <code>Demo@123</code></small>
+          </div>
+          <div id="demoCustomerWrap" class="demo-list"></div>
+          <div id="demoBusinessWrap" class="demo-list hidden"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- CUSTOMER MARKETPLACE VIEW -->
+    <main id="customerView" class="marketplace-shell hidden">
+      <aside id="filterSidebar" class="filter-sidebar">
+        <div class="sidebar-header">
+          <h2>Filters</h2>
+          <button id="clearFiltersBtn" class="link-btn" type="button">Clear all</button>
+        </div>
+
+        <div id="filterGroups" class="filter-groups">
+          <!-- Populated dynamically with Amazon-style filters -->
+        </div>
+      </aside>
+
+      <section class="marketplace-main">
+        <div class="results-toolbar">
+          <div class="results-summary">
+            <button id="mobileFilterToggle" class="btn btn-outline mobile-only" type="button">
+              Filters
+            </button>
+            <div>
+              <h2 id="resultsHeadline">Available Laptops Across All Shops</h2>
+              <p id="resultsSubline" class="muted">Loading inventory...</p>
+            </div>
+          </div>
+          <div class="sort-wrap">
+            <label for="sortSelect">Sort by:</label>
+            <select id="sortSelect">
+              <option value="featured">Featured &amp; Availability</option>
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+              <option value="weight_asc">Weight: Lightest First</option>
+              <option value="battery_desc">Battery Life: Longest First</option>
+              <option value="ram_desc">RAM: Highest First</option>
+              <option value="rating_desc">Avg. Customer Review</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="activeFiltersBar" class="active-filters hidden"></div>
+
+        <div id="customerEmptyState" class="empty-state hidden">
+          <h3>No matching laptops found</h3>
+          <p>Try widening your price range, RAM, storage, weight, or battery filters.</p>
+          <button id="emptyResetBtn" class="btn btn-primary" type="button">Reset All Filters</button>
+        </div>
+
+        <div id="productGrid" class="product-grid"></div>
+      </section>
+    </main>
+
+    <!-- BUSINESS (SHOPKEEPER) DASHBOARD VIEW -->
+    <main id="businessView" class="business-shell hidden">
+      <section class="shop-banner">
+        <div>
+          <div class="shop-badge-row">
+            <span class="verified-pill">Verified Business Shop</span>
+            <span id="bizCityBadge" class="city-pill"></span>
+          </div>
+          <h1 id="bizShopName">My Shop</h1>
+          <p id="bizShopMeta" class="muted"></p>
+        </div>
+        <div class="shop-banner-actions">
+          <button id="editShopBtn" class="btn btn-outline" type="button">Edit Shop Info</button>
+          <button id="addLaptopBtn" class="btn btn-primary" type="button">+ Add New Laptop</button>
+        </div>
+      </section>
+
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Total Models Listed</span>
+          <strong id="kpiTotal" class="kpi-value">0</strong>
+        </div>
+        <div class="kpi-card kpi-green">
+          <span class="kpi-label">In Stock Models</span>
+          <strong id="kpiInStock" class="kpi-value">0</strong>
+        </div>
+        <div class="kpi-card kpi-red">
+          <span class="kpi-label">Out of Stock</span>
+          <strong id="kpiOutOfStock" class="kpi-value">0</strong>
+        </div>
+        <div class="kpi-card kpi-amber">
+          <span class="kpi-label">Low Stock (&le;3 units)</span>
+          <strong id="kpiLowStock" class="kpi-value">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Total Units Available</span>
+          <strong id="kpiUnits" class="kpi-value">0</strong>
+        </div>
+      </section>
+
+      <section class="biz-toolbar">
+        <div class="status-pills" role="group" aria-label="Filter shop inventory">
+          <button class="status-pill active" data-status="all" type="button">All Laptops</button>
+          <button class="status-pill" data-status="in_stock" type="button">In Stock</button>
+          <button class="status-pill" data-status="out_of_stock" type="button">Out of Stock</button>
+        </div>
+        <div class="biz-search-wrap">
+          <input id="bizSearchInput" type="search" placeholder="Filter my shop by brand, model, CPU, SKU..." />
+        </div>
+      </section>
+
+      <section id="bizEmptyState" class="empty-state hidden">
+        <h3>No laptops in your shop matching this view</h3>
+        <p>Click "+ Add New Laptop" to enter your first laptop with full specs and stock status.</p>
+      </section>
+
+      <section id="bizInventoryList" class="biz-inventory-list"></section>
+    </main>
+  </div>
+
+  <!-- PRODUCT DETAIL & SHOP AVAILABILITY MODAL (Customer) -->
+  <div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div>
+          <span id="detailBrandCat" class="muted"></span>
+          <h2 id="detailTitle">Laptop Details</h2>
+        </div>
+        <button id="closeDetailModal" class="icon-close" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div id="detailBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT LAPTOP MODAL (Business Shopkeeper) -->
+  <div id="laptopFormModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-xl">
+      <div class="modal-header">
+        <h2 id="laptopModalTitle">Add Laptop to Shop Inventory</h2>
+        <button id="closeLaptopModal" class="icon-close" type="button" aria-label="Close">&times;</button>
+      </div>
+      <form id="laptopForm" class="modal-body">
+        <div id="laptopFormAlert" class="alert hidden"></div>
+
+        <fieldset class="form-section">
+          <legend>1. Basic Info, Pricing &amp; Stock Status</legend>
+          <div class="form-grid-3">
+            <div class="field">
+              <label for="fBrand">Brand *</label>
+              <select id="fBrand" required>
+                <option value="Apple">Apple</option>
+                <option value="ASUS">ASUS</option>
+                <option value="Dell">Dell</option>
+                <option value="HP">HP</option>
+                <option value="Lenovo">Lenovo</option>
+                <option value="Acer">Acer</option>
+                <option value="MSI">MSI</option>
+                <option value="Microsoft">Microsoft</option>
+                <option value="Samsung">Samsung</option>
+                <option value="Razer">Razer</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fModel">Model Name *</label>
+              <input id="fModel" type="text" required placeholder="e.g. ThinkPad X1 Carbon Gen 12" />
+            </div>
+            <div class="field">
+              <label for="fCategory">Category / Use Case *</label>
+              <select id="fCategory" required>
+                <option value="Ultrabook">Ultrabook</option>
+                <option value="Gaming">Gaming</option>
+                <option value="Business">Business</option>
+                <option value="Creator">Creator</option>
+                <option value="Student">Student</option>
+                <option value="2-in-1">2-in-1</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fPrice">Selling Price ($) *</label>
+              <input id="fPrice" type="number" step="0.01" min="1" required placeholder="1199" />
+            </div>
+            <div class="field">
+              <label for="fMrp">Original Price / MRP ($)</label>
+              <input id="fMrp" type="number" step="0.01" min="1" placeholder="Optional (e.g. 1399)" />
+            </div>
+            <div class="field">
+              <label for="fSku">Shop SKU / Code</label>
+              <input id="fSku" type="text" placeholder="e.g. APX-MBA-16" />
+            </div>
+            <div class="field">
+              <label for="fStockQty">Available Stock Quantity *</label>
+              <input id="fStockQty" type="number" min="0" step="1" required value="5" />
+            </div>
+            <div class="field checkbox-highlight">
+              <label class="checkbox-label" for="fOutOfStock">
+                <input id="fOutOfStock" type="checkbox" />
+                <span><strong>Mark as Out of Stock</strong> (hides from available customer listings)</span>
+              </label>
+            </div>
+            <div class="field">
+              <label for="fCondition">Condition *</label>
+              <select id="fCondition" required>
+                <option value="New">New</option>
+                <option value="Refurbished">Refurbished</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fColor">Color</label>
+              <input id="fColor" type="text" value="Space Gray" />
+            </div>
+            <div class="field">
+              <label for="fWarranty">Warranty (Months)</label>
+              <input id="fWarranty" type="number" min="0" value="12" />
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="form-section">
+          <legend>2. Processor, RAM &amp; Storage</legend>
+          <div class="form-grid-3">
+            <div class="field">
+              <label for="fProcBrand">Processor Brand *</label>
+              <select id="fProcBrand" required>
+                <option value="Intel">Intel</option>
+                <option value="AMD">AMD</option>
+                <option value="Apple">Apple</option>
+                <option value="Qualcomm">Qualcomm</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fProcTier">Processor Series / Tier *</label>
+              <select id="fProcTier" required>
+                <option value="Core i3">Core i3</option>
+                <option value="Core i5">Core i5</option>
+                <option value="Core i7">Core i7</option>
+                <option value="Core i9">Core i9</option>
+                <option value="Core Ultra 5">Core Ultra 5</option>
+                <option value="Core Ultra 7">Core Ultra 7</option>
+                <option value="Core Ultra 9">Core Ultra 9</option>
+                <option value="Ryzen 3">Ryzen 3</option>
+                <option value="Ryzen 5">Ryzen 5</option>
+                <option value="Ryzen 7">Ryzen 7</option>
+                <option value="Ryzen 9">Ryzen 9</option>
+                <option value="Apple M2">Apple M2</option>
+                <option value="Apple M3">Apple M3</option>
+                <option value="Apple M4">Apple M4</option>
+                <option value="Snapdragon X Elite">Snapdragon X Elite</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fProcModel">Exact Processor Model *</label>
+              <input id="fProcModel" type="text" required placeholder="e.g. Intel Core Ultra 7 155H" />
+            </div>
+            <div class="field">
+              <label for="fRamGb">RAM Size (GB) *</label>
+              <select id="fRamGb" required>
+                <option value="4">4 GB</option>
+                <option value="8">8 GB</option>
+                <option value="16" selected>16 GB</option>
+                <option value="24">24 GB</option>
+                <option value="32">32 GB</option>
+                <option value="64">64 GB</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fRamType">RAM Type *</label>
+              <select id="fRamType" required>
+                <option value="LPDDR5X">LPDDR5X</option>
+                <option value="DDR5">DDR5</option>
+                <option value="DDR4">DDR4</option>
+                <option value="Unified Memory">Unified Memory</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fStorageGb">Storage Capacity *</label>
+              <select id="fStorageGb" required>
+                <option value="128">128 GB</option>
+                <option value="256">256 GB</option>
+                <option value="512" selected>512 GB</option>
+                <option value="1024">1 TB (1024 GB)</option>
+                <option value="2048">2 TB (2048 GB)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fStorageType">Storage Type *</label>
+              <select id="fStorageType" required>
+                <option value="NVMe PCIe 4.0 SSD">NVMe PCIe 4.0 SSD</option>
+                <option value="NVMe SSD">NVMe SSD</option>
+                <option value="SATA SSD">SATA SSD</option>
+                <option value="UFS">UFS</option>
+              </select>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="form-section">
+          <legend>3. Display &amp; Graphics</legend>
+          <div class="form-grid-3">
+            <div class="field">
+              <label for="fDisplaySize">Display Size (inches) *</label>
+              <input id="fDisplaySize" type="number" step="0.1" min="10" max="20" required value="14.0" />
+            </div>
+            <div class="field">
+              <label for="fResTier">Resolution Tier *</label>
+              <select id="fResTier" required>
+                <option value="HD">HD</option>
+                <option value="Full HD" selected>Full HD</option>
+                <option value="2K / QHD">2K / QHD</option>
+                <option value="4K / UHD">4K / UHD</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fDisplayRes">Exact Resolution Label *</label>
+              <input id="fDisplayRes" type="text" required value="FHD+ (1920x1200)" />
+            </div>
+            <div class="field">
+              <label for="fPanelType">Panel Type *</label>
+              <select id="fPanelType" required>
+                <option value="IPS">IPS</option>
+                <option value="OLED">OLED</option>
+                <option value="Mini-LED">Mini-LED</option>
+                <option value="Liquid Retina">Liquid Retina</option>
+                <option value="TN / VA">TN / VA</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fRefreshRate">Refresh Rate (Hz) *</label>
+              <select id="fRefreshRate" required>
+                <option value="60">60 Hz</option>
+                <option value="90">90 Hz</option>
+                <option value="120">120 Hz</option>
+                <option value="144">144 Hz</option>
+                <option value="165">165 Hz</option>
+                <option value="240">240 Hz</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fGraphicsType">Graphics Type *</label>
+              <select id="fGraphicsType" required>
+                <option value="Integrated">Integrated</option>
+                <option value="Dedicated">Dedicated</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fGpuModel">GPU Model *</label>
+              <input id="fGpuModel" type="text" required value="Intel Arc Graphics" placeholder="e.g. NVIDIA GeForce RTX 4060 8GB" />
+            </div>
+            <div class="field checkbox-stack">
+              <label class="checkbox-label" for="fTouchscreen">
+                <input id="fTouchscreen" type="checkbox" />
+                <span>Touchscreen Display</span>
+              </label>
+              <label class="checkbox-label" for="fAntiGlare">
+                <input id="fAntiGlare" type="checkbox" checked />
+                <span>Anti-Glare Coating</span>
+              </label>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="form-section">
+          <legend>4. Operating System, Weight, Battery &amp; Connectivity</legend>
+          <div class="form-grid-3">
+            <div class="field">
+              <label for="fOs">Operating System *</label>
+              <select id="fOs" required>
+                <option value="Windows 11 Home">Windows 11 Home</option>
+                <option value="Windows 11 Pro">Windows 11 Pro</option>
+                <option value="macOS">macOS</option>
+                <option value="Ubuntu Linux">Ubuntu Linux</option>
+                <option value="ChromeOS">ChromeOS</option>
+                <option value="FreeDOS">FreeDOS</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fWeight">Weight (kg) *</label>
+              <input id="fWeight" type="number" step="0.01" min="0.5" max="8" required value="1.40" />
+            </div>
+            <div class="field">
+              <label for="fBatteryHours">Battery Life (hours) *</label>
+              <input id="fBatteryHours" type="number" step="0.5" min="1" max="35" required value="12.0" />
+            </div>
+            <div class="field">
+              <label for="fBatteryWh">Battery Capacity (Wh)</label>
+              <input id="fBatteryWh" type="number" min="20" max="120" value="60" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Ports &amp; Features</label>
+            <div id="fPortsGroup" class="ports-checkbox-grid"></div>
+          </div>
+
+          <div class="field">
+            <label for="fDescription">Shopkeeper Notes / Description</label>
+            <textarea id="fDescription" rows="2" placeholder="Highlight key perks, thermal performance, included accessories..."></textarea>
+          </div>
+        </fieldset>
+
+        <div class="modal-footer">
+          <button id="cancelLaptopModal" class="btn btn-outline" type="button">Cancel</button>
+          <button id="saveLaptopBtn" class="btn btn-primary" type="submit">Save Laptop</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- EDIT SHOP INFO MODAL -->
+  <div id="shopEditModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Edit Shop Profile</h2>
+        <button id="closeShopEditModal" class="icon-close" type="button" aria-label="Close">&times;</button>
+      </div>
+      <form id="shopEditForm" class="modal-body">
+        <div id="shopFormAlert" class="alert hidden"></div>
+        <div class="field">
+          <label for="sName">Shop Name *</label>
+          <input id="sName" type="text" required />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="sCity">City *</label>
+            <input id="sCity" type="text" required />
+          </div>
+          <div class="field">
+            <label for="sPhone">Phone *</label>
+            <input id="sPhone" type="text" required />
+          </div>
+        </div>
+        <div class="field">
+          <label for="sAddress">Address *</label>
+          <input id="sAddress" type="text" required />
+        </div>
+        <div class="field">
+          <label for="sDesc">Description</label>
+          <textarea id="sDesc" rows="2"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button id="cancelShopEdit" class="btn btn-outline" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save Shop Profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

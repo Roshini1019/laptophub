@@ -1,0 +1,14 @@
+{
+  "name": "laptophub-marketplace",
+  "version": "1.0.0",
+  "description": "Multi-shop laptop marketplace with separate Business (Shopkeeper) and Customer logins and Amazon-style filtering",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/api.test.js"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
