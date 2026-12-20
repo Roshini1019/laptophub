@@ -281,3 +281,96 @@ test('Customer Amazon-style filters narrow results and show single-shop and mult
     server.close();
   }
 });
+
+test('Shopkeeper receives full Amazon-style filters & facets scoped to their own shop', async () => {
+  const { server, baseUrl } = await startTestServer();
+  try {
+    const pixelLogin = await reqJson(baseUrl, '/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: 'pixel@laptophub.com',
+        password: 'Demo@123',
+        expectedRole: 'business'
+      })
+    });
+    const headers = { Authorization: `Bearer ${pixelLogin.body.token}` };
+
+    // Filter Pixel shop by OLED + Dedicated GPU + price >= 1800
+    const filtered = await reqJson(
+      baseUrl,
+      '/api/business/laptops?panelType=OLED&graphicsType=Dedicated&minPrice=1800',
+      { headers }
+    );
+    assert.equal(filtered.status, 200);
+    assert.equal(filtered.body.laptops.length, 1);
+    assert.equal(filtered.body.laptops[0].model_name, 'ROG Zephyrus G16 OLED');
+    assert.ok(filtered.body.facets.brands.length >= 3);
+
+    // Filter Pixel shop by status=out_of_stock
+    const oos = await reqJson(baseUrl, '/api/business/laptops?status=out_of_stock', { headers });
+    assert.equal(oos.status, 200);
+    assert.equal(oos.body.laptops.length, 1);
+    assert.equal(oos.body.laptops[0].model_name, 'Katana 15 B13V');
+  } finally {
+    server.close();
+  }
+});
+
+test('Customer store pickup reservations sync to shopkeeper dashboard', async () => {
+  const { server, baseUrl } = await startTestServer();
+  try {
+    const custLogin = await reqJson(baseUrl, '/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: 'customer@laptophub.com',
+        password: 'Demo@123',
+        expectedRole: 'customer'
+      })
+    });
+    const custHeaders = { Authorization: `Bearer ${custLogin.body.token}` };
+
+    const catalog = await reqJson(baseUrl, '/api/customer/laptops?brand=Lenovo&os=Ubuntu%20Linux', {
+      headers: custHeaders
+    });
+    const laptopId = catalog.body.products[0].available_shops[0].laptop_id;
+
+    // Create pickup reservation
+    const created = await reqJson(baseUrl, '/api/customer/reservations', {
+      method: 'POST',
+      headers: custHeaders,
+      body: JSON.stringify({
+        laptop_id: laptopId,
+        quantity: 1,
+        customer_note: 'Picking up at 4 PM'
+      })
+    });
+    assert.equal(created.status, 201);
+    const resId = created.body.reservation.id;
+
+    // ThinkPro shopkeeper logs in and sees the reservation
+    const thinkLogin = await reqJson(baseUrl, '/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: 'thinkpro@laptophub.com',
+        password: 'Demo@123',
+        expectedRole: 'business'
+      })
+    });
+    const bizHeaders = { Authorization: `Bearer ${thinkLogin.body.token}` };
+
+    const listRes = await reqJson(baseUrl, '/api/business/reservations', { headers: bizHeaders });
+    assert.equal(listRes.status, 200);
+    assert.ok(listRes.body.reservations.some((r) => r.id === resId && r.status === 'Pending'));
+
+    // Shopkeeper updates reservation status
+    const updated = await reqJson(baseUrl, `/api/business/reservations/${resId}`, {
+      method: 'PATCH',
+      headers: bizHeaders,
+      body: JSON.stringify({ status: 'Ready for Pickup' })
+    });
+    assert.equal(updated.status, 200);
+    assert.equal(updated.body.reservation.status, 'Ready for Pickup');
+  } finally {
+    server.close();
+  }
+});

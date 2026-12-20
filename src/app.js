@@ -419,6 +419,78 @@ function buildFacets(allAvailableLaptops) {
   };
 }
 
+function parseFilterParams(sp, includeOutOfStock = false) {
+  const numOrNull = (val) => {
+    if (val === null || val === undefined || val === '') return null;
+    const n = Number(val);
+    return Number.isFinite(n) ? n : null;
+  };
+  const boolOrNull = (val) => {
+    if (val === '1' || val === 'true') return true;
+    if (val === '0' || val === 'false') return false;
+    return null;
+  };
+
+  return {
+    q: (sp.get('q') || '').trim(),
+    brands: parseListParam(sp, 'brand'),
+    categories: parseListParam(sp, 'category'),
+    minPrice: numOrNull(sp.get('minPrice')),
+    maxPrice: numOrNull(sp.get('maxPrice')),
+    rams: parseListParam(sp, 'ram').map(Number).filter(Number.isFinite),
+    ramTypes: parseListParam(sp, 'ramType'),
+    storages: parseListParam(sp, 'storage').map(Number).filter(Number.isFinite),
+    storageTypes: parseListParam(sp, 'storageType'),
+    oses: parseListParam(sp, 'os'),
+    processorBrands: parseListParam(sp, 'processorBrand'),
+    processorTiers: parseListParam(sp, 'processorTier'),
+    graphicsTypes: parseListParam(sp, 'graphicsType'),
+    gpus: parseListParam(sp, 'gpu'),
+    displaySizes: parseListParam(sp, 'displaySize'),
+    resolutionTiers: parseListParam(sp, 'resolutionTier'),
+    panelTypes: parseListParam(sp, 'panelType'),
+    refreshRates: parseListParam(sp, 'refreshRate').map(Number).filter(Number.isFinite),
+    touchscreen: boolOrNull(sp.get('touchscreen')),
+    antiGlare: boolOrNull(sp.get('antiGlare')),
+    weightBrackets: parseListParam(sp, 'weightBracket'),
+    maxWeight: numOrNull(sp.get('maxWeight')),
+    batteryBrackets: parseListParam(sp, 'batteryBracket'),
+    minBattery: numOrNull(sp.get('minBattery')),
+    ports: parseListParam(sp, 'ports'),
+    conditions: parseListParam(sp, 'condition'),
+    minRating: numOrNull(sp.get('minRating')),
+    onSale: sp.get('onSale') === '1',
+    shopIds: parseListParam(sp, 'shopId').map(Number).filter(Number.isFinite),
+    cities: parseListParam(sp, 'city'),
+    includeOutOfStock
+  };
+}
+
+function sortLaptopsList(list, sort) {
+  const copy = [...list];
+  copy.sort((a, b) => {
+    switch (sort) {
+      case 'price_asc':
+        return a.price - b.price;
+      case 'price_desc':
+        return b.price - a.price;
+      case 'weight_asc':
+        return a.weight_kg - b.weight_kg;
+      case 'battery_desc':
+        return b.battery_life_hours - a.battery_life_hours;
+      case 'ram_desc':
+        return b.ram_gb - a.ram_gb;
+      case 'rating_desc':
+        return b.rating - a.rating;
+      case 'stock_asc':
+        return a.stock_qty - b.stock_qty;
+      default:
+        return 0;
+    }
+  });
+  return copy;
+}
+
 function groupProductsAcrossShops(listings, sort) {
   const groups = new Map();
   for (const item of listings) {
@@ -735,8 +807,10 @@ export function createRequestHandler(db, publicDir = path.resolve('public')) {
           }
 
           if (pathname === '/api/business/laptops' && req.method === 'GET') {
-            const statusFilter = url.searchParams.get('status') || 'all';
-            const q = (url.searchParams.get('q') || '').trim().toLowerCase();
+            const sp = url.searchParams;
+            const statusFilter = sp.get('status') || 'all';
+            const sort = sp.get('sort') || 'featured';
+            const filterParams = parseFilterParams(sp, true);
 
             const rows = db
               .prepare(
@@ -751,29 +825,71 @@ export function createRequestHandler(db, publicDir = path.resolve('public')) {
               .all(ctx.shop.id);
 
             const allFormatted = rows.map(formatLaptopRow);
+            const pendingResRow = db
+              .prepare("SELECT COUNT(*) AS count FROM reservations WHERE shop_id = ? AND status IN ('Pending', 'Ready for Pickup')")
+              .get(ctx.shop.id);
+
             const summary = {
               total: allFormatted.length,
               inStock: allFormatted.filter((l) => !l.is_out_of_stock).length,
               outOfStock: allFormatted.filter((l) => l.is_out_of_stock).length,
               lowStock: allFormatted.filter((l) => !l.is_out_of_stock && l.stock_qty <= 3).length,
-              totalUnits: allFormatted.reduce((acc, l) => acc + l.stock_qty, 0)
+              totalUnits: allFormatted.reduce((acc, l) => acc + l.stock_qty, 0),
+              inventoryValue: allFormatted.reduce((acc, l) => acc + (l.is_out_of_stock ? 0 : l.price * l.stock_qty), 0),
+              pendingReservations: Number(pendingResRow?.count || 0)
             };
 
-            const filtered = allFormatted.filter((l) => {
+            const statusFiltered = allFormatted.filter((l) => {
               if (statusFilter === 'in_stock' && l.is_out_of_stock) return false;
               if (statusFilter === 'out_of_stock' && !l.is_out_of_stock) return false;
-              if (q) {
-                const text = `${l.brand} ${l.model_name} ${l.sku} ${l.processor_model} ${l.gpu_model} ${l.os}`.toLowerCase();
-                if (!text.includes(q)) return false;
-              }
+              if (statusFilter === 'low_stock' && (l.is_out_of_stock || l.stock_qty > 3)) return false;
               return true;
             });
+
+            const matched = statusFiltered.filter((l) => matchesCustomerFilters(l, filterParams));
+            const sorted = sortLaptopsList(matched, sort);
 
             return sendJson(res, 200, {
               shop: ctx.shop,
               summary,
-              laptops: filtered
+              facets: buildFacets(allFormatted),
+              laptops: sorted
             });
+          }
+
+          if (pathname === '/api/business/reservations' && req.method === 'GET') {
+            const rows = db
+              .prepare(
+                `
+                SELECT r.*, u.full_name AS customer_name, u.email AS customer_email, u.phone AS customer_phone,
+                       l.brand, l.model_name, l.price, l.sku, l.stock_qty, l.is_out_of_stock
+                FROM reservations r
+                JOIN users u ON u.id = r.customer_user_id
+                JOIN laptops l ON l.id = r.laptop_id
+                WHERE r.shop_id = ?
+                ORDER BY r.created_at DESC, r.id DESC
+              `
+              )
+              .all(ctx.shop.id);
+            return sendJson(res, 200, { reservations: rows });
+          }
+
+          const bizResMatch = pathname.match(/^\/api\/business\/reservations\/(\d+)$/);
+          if (bizResMatch && req.method === 'PATCH') {
+            const resId = Number(bizResMatch[1]);
+            const body = await parseBody(req);
+            const allowed = new Set(['Pending', 'Ready for Pickup', 'Completed', 'Cancelled']);
+            if (!allowed.has(body.status)) {
+              return sendJson(res, 400, { error: 'Invalid reservation status.' });
+            }
+            const updated = db
+              .prepare("UPDATE reservations SET status = ?, updated_at = datetime('now') WHERE id = ? AND shop_id = ?")
+              .run(body.status, resId, ctx.shop.id);
+            if (updated.changes === 0) {
+              return sendJson(res, 404, { error: 'Reservation not found in your shop.' });
+            }
+            const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(resId);
+            return sendJson(res, 200, { reservation: row });
           }
 
           if (pathname === '/api/business/laptops' && req.method === 'POST') {
@@ -1014,50 +1130,7 @@ export function createRequestHandler(db, publicDir = path.resolve('public')) {
               ? allLaptops
               : allLaptops.filter((l) => !l.is_out_of_stock);
 
-            const numOrNull = (val) => {
-              if (val === null || val === undefined || val === '') return null;
-              const n = Number(val);
-              return Number.isFinite(n) ? n : null;
-            };
-            const boolOrNull = (val) => {
-              if (val === '1' || val === 'true') return true;
-              if (val === '0' || val === 'false') return false;
-              return null;
-            };
-
-            const filterParams = {
-              q: (sp.get('q') || '').trim(),
-              brands: parseListParam(sp, 'brand'),
-              categories: parseListParam(sp, 'category'),
-              minPrice: numOrNull(sp.get('minPrice')),
-              maxPrice: numOrNull(sp.get('maxPrice')),
-              rams: parseListParam(sp, 'ram').map(Number).filter(Number.isFinite),
-              ramTypes: parseListParam(sp, 'ramType'),
-              storages: parseListParam(sp, 'storage').map(Number).filter(Number.isFinite),
-              storageTypes: parseListParam(sp, 'storageType'),
-              oses: parseListParam(sp, 'os'),
-              processorBrands: parseListParam(sp, 'processorBrand'),
-              processorTiers: parseListParam(sp, 'processorTier'),
-              graphicsTypes: parseListParam(sp, 'graphicsType'),
-              gpus: parseListParam(sp, 'gpu'),
-              displaySizes: parseListParam(sp, 'displaySize'),
-              resolutionTiers: parseListParam(sp, 'resolutionTier'),
-              panelTypes: parseListParam(sp, 'panelType'),
-              refreshRates: parseListParam(sp, 'refreshRate').map(Number).filter(Number.isFinite),
-              touchscreen: boolOrNull(sp.get('touchscreen')),
-              antiGlare: boolOrNull(sp.get('antiGlare')),
-              weightBrackets: parseListParam(sp, 'weightBracket'),
-              maxWeight: numOrNull(sp.get('maxWeight')),
-              batteryBrackets: parseListParam(sp, 'batteryBracket'),
-              minBattery: numOrNull(sp.get('minBattery')),
-              ports: parseListParam(sp, 'ports'),
-              conditions: parseListParam(sp, 'condition'),
-              minRating: numOrNull(sp.get('minRating')),
-              onSale: sp.get('onSale') === '1',
-              shopIds: parseListParam(sp, 'shopId').map(Number).filter(Number.isFinite),
-              cities: parseListParam(sp, 'city'),
-              includeOutOfStock
-            };
+            const filterParams = parseFilterParams(sp, includeOutOfStock);
 
             const matchedListings = availablePool.filter((l) => matchesCustomerFilters(l, filterParams));
             const sort = sp.get('sort') || 'featured';
@@ -1071,6 +1144,50 @@ export function createRequestHandler(db, publicDir = path.resolve('public')) {
               products,
               listings: matchedListings
             });
+          }
+
+          if (pathname === '/api/customer/reservations' && req.method === 'GET') {
+            const rows = db
+              .prepare(
+                `
+                SELECT r.*, s.shop_name, s.city AS shop_city, s.address AS shop_address, s.phone AS shop_phone,
+                       l.brand, l.model_name, l.price, l.color, l.ram_gb, l.storage_gb, l.os
+                FROM reservations r
+                JOIN shops s ON s.id = r.shop_id
+                JOIN laptops l ON l.id = r.laptop_id
+                WHERE r.customer_user_id = ?
+                ORDER BY r.created_at DESC, r.id DESC
+              `
+              )
+              .all(ctx.user.id);
+            return sendJson(res, 200, { reservations: rows });
+          }
+
+          if (pathname === '/api/customer/reservations' && req.method === 'POST') {
+            const body = await parseBody(req);
+            const laptopId = Number(body.laptop_id);
+            const quantity = Math.max(1, Math.min(10, Math.round(Number(body.quantity || 1))));
+            const note = String(body.customer_note || '').trim();
+
+            const laptop = db
+              .prepare('SELECT id, shop_id, stock_qty, is_out_of_stock FROM laptops WHERE id = ?')
+              .get(laptopId);
+            if (!laptop) return sendJson(res, 404, { error: 'Laptop listing not found.' });
+            if (laptop.is_out_of_stock || laptop.stock_qty <= 0) {
+              return sendJson(res, 400, { error: 'This laptop is currently out of stock at this shop.' });
+            }
+            if (quantity > laptop.stock_qty) {
+              return sendJson(res, 400, { error: `Only ${laptop.stock_qty} unit(s) available at this shop.` });
+            }
+
+            const result = db
+              .prepare(
+                'INSERT INTO reservations (customer_user_id, shop_id, laptop_id, quantity, status, customer_note) VALUES (?, ?, ?, ?, ?, ?)'
+              )
+              .run(ctx.user.id, laptop.shop_id, laptop.id, quantity, 'Pending', note);
+
+            const created = db.prepare('SELECT * FROM reservations WHERE id = ?').get(result.lastInsertRowid);
+            return sendJson(res, 201, { reservation: created });
           }
 
           return sendJson(res, 404, { error: 'Customer endpoint not found.' });

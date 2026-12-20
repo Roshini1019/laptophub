@@ -85,11 +85,25 @@ export function createDatabase(dbPath = process.env.DB_PATH || path.resolve('dat
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    CREATE TABLE IF NOT EXISTS reservations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      customer_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      shop_id INTEGER NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
+      laptop_id INTEGER NOT NULL REFERENCES laptops(id) ON DELETE CASCADE,
+      quantity INTEGER NOT NULL DEFAULT 1,
+      status TEXT NOT NULL DEFAULT 'Pending' CHECK(status IN ('Pending', 'Ready for Pickup', 'Completed', 'Cancelled')),
+      customer_note TEXT DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
     CREATE INDEX IF NOT EXISTS idx_laptops_shop ON laptops(shop_id);
     CREATE INDEX IF NOT EXISTS idx_laptops_brand ON laptops(brand);
     CREATE INDEX IF NOT EXISTS idx_laptops_price ON laptops(price);
     CREATE INDEX IF NOT EXISTS idx_laptops_ram ON laptops(ram_gb);
     CREATE INDEX IF NOT EXISTS idx_laptops_storage ON laptops(storage_gb);
+    CREATE INDEX IF NOT EXISTS idx_reservations_shop ON reservations(shop_id);
+    CREATE INDEX IF NOT EXISTS idx_reservations_customer ON reservations(customer_user_id);
   `);
 
   seedInitialData(db);
@@ -129,13 +143,14 @@ function seedInitialData(db) {
   const demoPassHash = hashPassword('Demo@123');
 
   // Seed 1 demo customer
-  insertUser.run(
+  const custRes = insertUser.run(
     'customer',
     'customer@laptophub.com',
     demoPassHash,
     'Aarav Sharma',
     '+1-555-0101'
   );
+  const custUserId = Number(custRes.lastInsertRowid);
 
   // Seed 4 independent shopkeepers with their own shops
   const shopkeepers = [
@@ -886,7 +901,7 @@ function seedInitialData(db) {
   ];
 
   for (const item of seedLaptops) {
-    insertLaptop.run(
+    const res = insertLaptop.run(
       item.shopId,
       item.sku,
       item.brand,
@@ -924,6 +939,34 @@ function seedInitialData(db) {
       item.review_count,
       item.description,
       ''
+    );
+    item._insertedId = Number(res.lastInsertRowid);
+  }
+
+  const insertReservation = db.prepare(`
+    INSERT INTO reservations (customer_user_id, shop_id, laptop_id, quantity, status, customer_note)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `);
+  const firstApex = seedLaptops.find((l) => l.shopId === shopIds['apex@laptophub.com'] && !l.is_out_of_stock);
+  const firstPixel = seedLaptops.find((l) => l.shopId === shopIds['pixel@laptophub.com'] && !l.is_out_of_stock);
+  if (firstApex) {
+    insertReservation.run(
+      custUserId,
+      firstApex.shopId,
+      firstApex._insertedId,
+      1,
+      'Pending',
+      'Will pick up today evening around 6 PM. Please keep sealed box ready.'
+    );
+  }
+  if (firstPixel) {
+    insertReservation.run(
+      custUserId,
+      firstPixel.shopId,
+      firstPixel._insertedId,
+      1,
+      'Ready for Pickup',
+      'Looking for OLED calibration check at store counter.'
     );
   }
 }

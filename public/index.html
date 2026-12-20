@@ -3,37 +3,82 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LaptopHub — Multi-Shop Laptop Marketplace &amp; Business Portal</title>
+  <title>LaptopHub — Multi-Shop Laptop Marketplace &amp; Seller Suite</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
   <div id="app">
-    <!-- Top Navigation -->
+    <!-- Utility Strip -->
+    <div class="utility-strip">
+      <div class="utility-inner">
+        <span>Verified Local &amp; Enterprise Laptop Dealers &bull; Live Shop Stock</span>
+        <span class="utility-right">Compare Models Side-by-Side &bull; Instant Store Pickup Reservations</span>
+      </div>
+    </div>
+
+    <!-- Main Navigation Bar -->
     <header class="topbar">
       <div class="topbar-inner">
         <div class="brand-group" id="brandHomeBtn">
           <div class="brand-logo" aria-hidden="true">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
               <rect x="3" y="4" width="18" height="12" rx="2" />
               <path d="M2 20h20" />
             </svg>
           </div>
           <div>
             <span class="brand-name">LaptopHub</span>
-            <span class="brand-tag">Multi-Shop Finder</span>
+            <span class="brand-tag">Pro Marketplace</span>
           </div>
         </div>
 
+        <!-- Unified Amazon-style Search Bar (visible for BOTH Customer & Shopkeeper) -->
         <div id="topbarSearchWrap" class="topbar-search hidden">
+          <select id="searchCategoryScope" class="search-scope" aria-label="Category scope">
+            <option value="">All Categories</option>
+            <option value="Ultrabook">Ultrabooks</option>
+            <option value="Gaming">Gaming</option>
+            <option value="Business">Business</option>
+            <option value="Creator">Creator</option>
+            <option value="Student">Student</option>
+            <option value="2-in-1">2-in-1</option>
+          </select>
           <input
             id="globalSearchInput"
             type="search"
-            placeholder="Search brand, model, CPU, GPU, OS, shop or city..."
+            placeholder="Search laptops by brand, CPU, GPU, RAM, OS, SKU, or shop..."
             aria-label="Search laptops"
           />
-          <button id="globalSearchBtn" class="btn btn-accent" type="button">Search</button>
+          <button id="globalSearchBtn" class="btn btn-accent search-submit-btn" type="button" aria-label="Search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+          </button>
         </div>
 
+        <!-- Customer Quick Actions -->
+        <div id="customerHeaderActions" class="header-actions hidden">
+          <button id="openSavedBtn" class="header-action-btn" type="button">
+            <span>Saved</span>
+            <span id="savedCountBadge" class="count-badge">0</span>
+          </button>
+          <button id="openCustomerOrdersBtn" class="header-action-btn" type="button">
+            <span>Pickups</span>
+            <span id="customerOrdersBadge" class="count-badge">0</span>
+          </button>
+          <button id="openCompareHeaderBtn" class="header-action-btn" type="button">
+            <span>Compare</span>
+            <span id="compareCountBadge" class="count-badge">0</span>
+          </button>
+        </div>
+
+        <!-- Business Quick Actions -->
+        <div id="businessHeaderActions" class="header-actions hidden">
+          <button id="headerAddLaptopBtn" class="btn btn-accent btn-sm" type="button">+ Add Laptop</button>
+        </div>
+
+        <!-- User Account Pill -->
         <div id="topbarUserWrap" class="topbar-user hidden">
           <div class="user-pill">
             <span id="userRoleBadge" class="role-badge"></span>
@@ -42,22 +87,72 @@
               <small id="userSubLabel"></small>
             </div>
           </div>
-          <button id="logoutBtn" class="btn btn-ghost" type="button">Log Out</button>
+          <button id="logoutBtn" class="btn btn-ghost btn-sm" type="button">Log Out</button>
         </div>
       </div>
+
+      <!-- Secondary Quick-Filter Ribbon (Shared across Customer & Shopkeeper) -->
+      <nav id="subnavRibbon" class="subnav-ribbon hidden" aria-label="Quick hardware filters">
+        <div class="subnav-inner">
+          <button class="subnav-chip active" data-quick="all" type="button">All Laptops</button>
+          <button class="subnav-chip" data-quick="cat:Ultrabook" type="button">Ultrabooks</button>
+          <button class="subnav-chip" data-quick="cat:Gaming" type="button">RTX Gaming</button>
+          <button class="subnav-chip" data-quick="cat:Business" type="button">Business Pro</button>
+          <button class="subnav-chip" data-quick="cat:Creator" type="button">Creator Studio</button>
+          <button class="subnav-chip" data-quick="cat:Student" type="button">Student Value</button>
+          <button class="subnav-chip" data-quick="cat:2-in-1" type="button">2-in-1 Convertible</button>
+          <button class="subnav-chip" data-quick="panel:OLED" type="button">OLED Displays</button>
+          <button class="subnav-chip" data-quick="under1000" type="button">Under $1,000</button>
+          <button class="subnav-chip" data-quick="ultralight" type="button">Ultra-Light (&lt;1.2kg)</button>
+          <button class="subnav-chip" data-quick="allday" type="button">12h+ Battery</button>
+          <button class="subnav-chip" data-quick="deals" type="button">Hot Deals</button>
+        </div>
+      </nav>
     </header>
 
-    <!-- AUTH VIEW (2 Logins: Customer Login & Business Login) -->
+    <!-- AUTH VIEW (Dual Portal: Customer Login & Business Shopkeeper Login) -->
     <main id="authView" class="auth-shell">
       <section class="auth-hero">
-        <div class="hero-pill">Dual-Portal Laptop Marketplace</div>
-        <h1>Find any laptop across local shops — or manage your shop's stock.</h1>
-        <p>
-          <strong>Customers</strong> can search every verified shop at once using Amazon-grade hardware filters
-          (RAM, Storage, OS, Price, Weight, Battery Life, GPU, Display &amp; more) and see exactly which shop has it in stock.
-          <strong>Shopkeepers</strong> log into their private Business account to manage specs, pricing, and out-of-stock status.
+        <div class="hero-pill">Verified Multi-Shop Hardware Network</div>
+        <h1>Every local shop's laptop inventory, searchable with Amazon-grade precision.</h1>
+        <p class="hero-lead">
+          Compare live stock, exact specifications, and prices across authorized city dealers in seconds—or
+          log into your private Shopkeeper Seller Suite to manage inventory, mark out-of-stock items, and fulfill pickup requests.
         </p>
 
+        <div class="hero-metrics-bar">
+          <div class="hero-metric">
+            <strong>4+ Verified Shops</strong>
+            <span>Bengaluru, Mumbai, Hyderabad, Delhi NCR</span>
+          </div>
+          <div class="hero-metric">
+            <strong>18+ Filter Dimensions</strong>
+            <span>RAM, Storage, OS, Cost, Weight, Battery, GPU, Display</span>
+          </div>
+          <div class="hero-metric">
+            <strong>Real-Time Stock Sync</strong>
+            <span>Out-of-stock updates hide instantly from buyers</span>
+          </div>
+        </div>
+
+        <div class="feature-highlights">
+          <div class="highlight-card">
+            <div class="hl-badge customer">For Buyers</div>
+            <span class="hl-title">Customer Marketplace Login</span>
+            <span class="hl-desc">
+              Filter all in-stock laptops across every shop, compare up to 3 models side-by-side, see which shop(s)
+              have stock (even if only 1 shop carries it), and reserve for pickup.
+            </span>
+          </div>
+          <div class="highlight-card">
+            <div class="hl-badge business">For Shopkeepers</div>
+            <span class="hl-title">Business Seller Suite Login</span>
+            <span class="hl-desc">
+              Private shopkeeper login showing only your shop's laptops—with the same full Amazon-style filter
+              sidebar, executive KPIs, full spec editor, out-of-stock controls, and pickup requests.
+            </span>
+          </div>
+        </div>
       </section>
 
       <section class="auth-card">
@@ -66,7 +161,7 @@
             Customer Login
           </button>
           <button id="tabBusinessPortal" class="portal-tab" data-role="business" type="button">
-            Business (Shopkeeper) Login
+            Business (Shopkeeper)
           </button>
         </div>
 
@@ -127,7 +222,7 @@
 
         <div class="demo-box">
           <div class="demo-header">
-            <span>Quick Demo Accounts</span>
+            <span>Instant Demo Access</span>
             <small>Password: <code>Demo@123</code></small>
           </div>
           <div id="demoCustomerWrap" class="demo-list"></div>
@@ -138,32 +233,53 @@
 
     <!-- CUSTOMER MARKETPLACE VIEW -->
     <main id="customerView" class="marketplace-shell hidden">
-      <aside id="filterSidebar" class="filter-sidebar">
+      <aside id="customerFilterSidebar" class="filter-sidebar">
         <div class="sidebar-header">
-          <h2>Filters</h2>
-          <button id="clearFiltersBtn" class="link-btn" type="button">Clear all</button>
+          <div>
+            <h2>Filters</h2>
+            <small class="muted">Refine all shops</small>
+          </div>
+          <button id="custClearFiltersBtn" class="link-btn" type="button">Clear all</button>
         </div>
-
-        <div id="filterGroups" class="filter-groups">
-          <!-- Populated dynamically with Amazon-style filters -->
-        </div>
+        <div id="customerFilterGroups" class="filter-groups"></div>
       </aside>
 
       <section class="marketplace-main">
+        <!-- Executive Storefront Promo Strip -->
+        <div class="market-promo-banner">
+          <div>
+            <span class="promo-eyebrow">Live Multi-Shop Stock Explorer</span>
+            <h2>Compare specs &amp; shop availability across verified dealers</h2>
+            <p class="muted">
+              Select any hardware combination on the left. Every matching laptop shows exact shop availability—even when carried by a single store.
+            </p>
+          </div>
+          <div class="promo-stats">
+            <div class="promo-stat-box">
+              <strong id="custStatModels">0</strong>
+              <span>Models</span>
+            </div>
+            <div class="promo-stat-box">
+              <strong id="custStatShops">0</strong>
+              <span>Shops</span>
+            </div>
+          </div>
+        </div>
+
         <div class="results-toolbar">
           <div class="results-summary">
-            <button id="mobileFilterToggle" class="btn btn-outline mobile-only" type="button">
+            <button id="custMobileFilterToggle" class="btn btn-outline mobile-only" type="button">
               Filters
             </button>
             <div>
-              <h2 id="resultsHeadline">Available Laptops Across All Shops</h2>
+              <h3 id="resultsHeadline">Available Laptops Across All Shops</h3>
               <p id="resultsSubline" class="muted">Loading inventory...</p>
             </div>
           </div>
           <div class="sort-wrap">
-            <label for="sortSelect">Sort by:</label>
-            <select id="sortSelect">
-              <option value="featured">Featured &amp; Availability</option>
+            <label for="custSortSelect">Sort by:</label>
+            <select id="custSortSelect">
+              <option value="featured">Featured &amp; Multi-Shop Availability</option>
               <option value="price_asc">Price: Low to High</option>
               <option value="price_desc">Price: High to Low</option>
               <option value="weight_asc">Weight: Lightest First</option>
@@ -174,24 +290,25 @@
           </div>
         </div>
 
-        <div id="activeFiltersBar" class="active-filters hidden"></div>
+        <div id="custActiveFiltersBar" class="active-filters hidden"></div>
 
         <div id="customerEmptyState" class="empty-state hidden">
           <h3>No matching laptops found</h3>
           <p>Try widening your price range, RAM, storage, weight, or battery filters.</p>
-          <button id="emptyResetBtn" class="btn btn-primary" type="button">Reset All Filters</button>
+          <button id="custEmptyResetBtn" class="btn btn-primary" type="button">Reset All Filters</button>
         </div>
 
         <div id="productGrid" class="product-grid"></div>
       </section>
     </main>
 
-    <!-- BUSINESS (SHOPKEEPER) DASHBOARD VIEW -->
+    <!-- BUSINESS (SHOPKEEPER) SELLER SUITE VIEW -->
     <main id="businessView" class="business-shell hidden">
+      <!-- Shop Header Banner -->
       <section class="shop-banner">
         <div>
           <div class="shop-badge-row">
-            <span class="verified-pill">Verified Business Shop</span>
+            <span class="verified-pill">Verified Business Seller</span>
             <span id="bizCityBadge" class="city-pill"></span>
           </div>
           <h1 id="bizShopName">My Shop</h1>
@@ -203,52 +320,134 @@
         </div>
       </section>
 
+      <!-- Executive KPI Bar -->
       <section class="kpi-grid">
         <div class="kpi-card">
-          <span class="kpi-label">Total Models Listed</span>
+          <span class="kpi-label">Listed Models</span>
           <strong id="kpiTotal" class="kpi-value">0</strong>
+          <small class="kpi-sub">In your shop</small>
         </div>
         <div class="kpi-card kpi-green">
-          <span class="kpi-label">In Stock Models</span>
+          <span class="kpi-label">In Stock</span>
           <strong id="kpiInStock" class="kpi-value">0</strong>
+          <div class="kpi-bar"><div id="kpiStockRateBar" class="kpi-bar-fill"></div></div>
         </div>
         <div class="kpi-card kpi-red">
           <span class="kpi-label">Out of Stock</span>
           <strong id="kpiOutOfStock" class="kpi-value">0</strong>
+          <small class="kpi-sub">Hidden from buyers</small>
         </div>
         <div class="kpi-card kpi-amber">
-          <span class="kpi-label">Low Stock (&le;3 units)</span>
+          <span class="kpi-label">Low Stock (&le;3)</span>
           <strong id="kpiLowStock" class="kpi-value">0</strong>
+          <small class="kpi-sub">Needs restock soon</small>
         </div>
         <div class="kpi-card">
-          <span class="kpi-label">Total Units Available</span>
+          <span class="kpi-label">Total Units &amp; Value</span>
           <strong id="kpiUnits" class="kpi-value">0</strong>
+          <small id="kpiValue" class="kpi-sub">$0 value</small>
+        </div>
+        <div class="kpi-card kpi-blue">
+          <span class="kpi-label">Pickup Requests</span>
+          <strong id="kpiReservations" class="kpi-value">0</strong>
+          <small class="kpi-sub">Active customer holds</small>
         </div>
       </section>
 
-      <section class="biz-toolbar">
-        <div class="status-pills" role="group" aria-label="Filter shop inventory">
-          <button class="status-pill active" data-status="all" type="button">All Laptops</button>
-          <button class="status-pill" data-status="in_stock" type="button">In Stock</button>
-          <button class="status-pill" data-status="out_of_stock" type="button">Out of Stock</button>
-        </div>
-        <div class="biz-search-wrap">
-          <input id="bizSearchInput" type="search" placeholder="Filter my shop by brand, model, CPU, SKU..." />
-        </div>
-      </section>
+      <!-- Workspace Tabs: Inventory Catalog (with Full Filter Sidebar) vs Pickup Requests -->
+      <div class="biz-workspace-tabs">
+        <button id="bizTabInventory" class="workspace-tab active" type="button">
+          Shop Inventory &amp; Filters
+        </button>
+        <button id="bizTabReservations" class="workspace-tab" type="button">
+          Customer Pickup Requests <span id="bizResTabBadge" class="count-badge dark">0</span>
+        </button>
+      </div>
 
-      <section id="bizEmptyState" class="empty-state hidden">
-        <h3>No laptops in your shop matching this view</h3>
-        <p>Click "+ Add New Laptop" to enter your first laptop with full specs and stock status.</p>
-      </section>
+      <!-- Shopkeeper Inventory Section WITH FULL AMAZON-STYLE FILTER SIDEBAR -->
+      <div id="bizInventorySection" class="marketplace-shell biz-marketplace-shell">
+        <aside id="bizFilterSidebar" class="filter-sidebar">
+          <div class="sidebar-header">
+            <div>
+              <h2>Shop Filters</h2>
+              <small class="muted">Filter your shop stock</small>
+            </div>
+            <button id="bizClearFiltersBtn" class="link-btn" type="button">Clear all</button>
+          </div>
+          <div id="bizFilterGroups" class="filter-groups"></div>
+        </aside>
 
-      <section id="bizInventoryList" class="biz-inventory-list"></section>
+        <section class="marketplace-main">
+          <div class="results-toolbar">
+            <div class="results-summary">
+              <button id="bizMobileFilterToggle" class="btn btn-outline mobile-only" type="button">
+                Shop Filters
+              </button>
+              <div>
+                <h3 id="bizResultsHeadline">Your Shop Inventory</h3>
+                <p id="bizResultsSubline" class="muted">Loading your shop laptops...</p>
+              </div>
+            </div>
+            <div class="biz-toolbar-controls">
+              <div class="view-toggle" role="group" aria-label="Inventory layout">
+                <button id="bizViewCardsBtn" class="view-toggle-btn active" type="button">Cards</button>
+                <button id="bizViewTableBtn" class="view-toggle-btn" type="button">Pro Table</button>
+              </div>
+              <div class="sort-wrap">
+                <label for="bizSortSelect">Sort:</label>
+                <select id="bizSortSelect">
+                  <option value="featured">Recently Updated</option>
+                  <option value="price_asc">Price: Low to High</option>
+                  <option value="price_desc">Price: High to Low</option>
+                  <option value="stock_asc">Stock: Lowest First</option>
+                  <option value="weight_asc">Weight: Lightest First</option>
+                  <option value="battery_desc">Battery: Longest First</option>
+                  <option value="ram_desc">RAM: Highest First</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div id="bizActiveFiltersBar" class="active-filters hidden"></div>
+
+          <section id="bizEmptyState" class="empty-state hidden">
+            <h3>No laptops in your shop match these filters</h3>
+            <p>Clear filters or click "+ Add New Laptop" to list another laptop in your shop.</p>
+            <button id="bizEmptyResetBtn" class="btn btn-outline" type="button">Reset Shop Filters</button>
+          </section>
+
+          <section id="bizInventoryList" class="biz-inventory-list"></section>
+        </section>
+      </div>
+
+      <!-- Shopkeeper Pickup Requests Section -->
+      <section id="bizReservationsSection" class="biz-reservations-section hidden">
+        <div class="results-toolbar">
+          <div>
+            <h3>Customer Pickup Reservations</h3>
+            <p class="muted">Customers who reserved laptops from your shop for store pickup.</p>
+          </div>
+          <button id="refreshReservationsBtn" class="btn btn-outline btn-sm" type="button">Refresh</button>
+        </div>
+        <div id="bizReservationsList" class="reservations-grid"></div>
+      </section>
     </main>
   </div>
 
-  <!-- PRODUCT DETAIL & SHOP AVAILABILITY MODAL (Customer) -->
+  <!-- FLOATING COMPARE TRAY (Customer) -->
+  <div id="compareTray" class="compare-tray hidden">
+    <div class="compare-tray-inner">
+      <div class="compare-tray-items" id="compareTrayItems"></div>
+      <div class="compare-tray-actions">
+        <button id="clearCompareBtn" class="btn btn-ghost btn-sm" type="button">Clear</button>
+        <button id="launchCompareModalBtn" class="btn btn-accent btn-sm" type="button">Compare Selected</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRODUCT DETAIL & STORE PICKUP MODAL (Customer) -->
   <div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-card modal-lg">
+    <div class="modal-card modal-xl">
       <div class="modal-header">
         <div>
           <span id="detailBrandCat" class="muted"></span>
@@ -257,6 +456,28 @@
         <button id="closeDetailModal" class="icon-close" type="button" aria-label="Close">&times;</button>
       </div>
       <div id="detailBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- SIDE-BY-SIDE COMPARE MODAL -->
+  <div id="compareModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-xl">
+      <div class="modal-header">
+        <h2>Side-by-Side Laptop Comparison</h2>
+        <button id="closeCompareModal" class="icon-close" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div id="compareModalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- SAVED / MY PICKUPS MODAL -->
+  <div id="customerDrawerModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h2 id="customerDrawerTitle">Saved Laptops</h2>
+        <button id="closeCustomerDrawer" class="icon-close" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div id="customerDrawerBody" class="modal-body"></div>
     </div>
   </div>
 
