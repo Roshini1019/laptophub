@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { URL } from 'node:url';
 import { generateSessionToken, hashPassword, verifyPassword } from './auth.js';
+import { resolveLaptopImageUrl } from './db.js';
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -10,6 +11,9 @@ const MIME_TYPES = {
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
   '.ico': 'image/x-icon'
 };
 
@@ -232,7 +236,9 @@ function validateLaptopPayload(body) {
       rating: Math.min(5, Math.max(1, Number(body.rating ?? 4.5))),
       review_count: Math.max(0, Math.round(Number(body.review_count ?? 12))),
       description: String(body.description || '').trim(),
-      image_url: String(body.image_url || '').trim()
+      image_url:
+        String(body.image_url || '').trim() ||
+        resolveLaptopImageUrl(body.brand, body.model_name, body.category)
     }
   };
 }

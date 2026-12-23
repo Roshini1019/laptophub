@@ -107,7 +107,46 @@ export function createDatabase(dbPath = process.env.DB_PATH || path.resolve('dat
   `);
 
   seedInitialData(db);
+  backfillLaptopImages(db);
   return db;
+}
+
+export function resolveLaptopImageUrl(brand = '', modelName = '', category = '') {
+  const b = String(brand).toLowerCase();
+  const m = String(modelName).toLowerCase();
+  const c = String(category).toLowerCase();
+
+  if (m.includes('macbook pro')) return '/images/laptops/macbook-pro-16.jpg';
+  if (m.includes('macbook') || b === 'apple') return '/images/laptops/macbook-air-m3.jpg';
+  if (m.includes('xps') || b === 'dell') return '/images/laptops/dell-xps-14.jpg';
+  if (m.includes('spectre') || c.includes('2-in-1')) return '/images/laptops/hp-spectre-x360.jpg';
+  if (m.includes('elitebook') || b === 'hp') return '/images/laptops/hp-elitebook-845.png';
+  if (m.includes('surface') || b === 'microsoft') return '/images/laptops/surface-laptop-7.jpg';
+  if (m.includes('zephyrus') || m.includes('rog')) return '/images/laptops/asus-rog-zephyrus-g16.jpg';
+  if (m.includes('chromebook') || m.includes('cx34')) return '/images/laptops/asus-chromebook-cx34.png';
+  if (m.includes('vivobook') || b === 'asus') return '/images/laptops/asus-vivobook-16.png';
+  if (m.includes('legion')) return '/images/laptops/lenovo-legion-slim-5.jpg';
+  if (m.includes('thinkpad') || b === 'lenovo') return '/images/laptops/thinkpad-x1-carbon.jpg';
+  if (m.includes('katana') || b === 'msi') return '/images/laptops/msi-katana-15.jpg';
+  if (m.includes('nitro')) return '/images/laptops/acer-nitro-v15.jpg';
+  if (m.includes('aspire') || b === 'acer') return '/images/laptops/acer-aspire-5.jpg';
+  if (m.includes('galaxy') || b === 'samsung') return '/images/laptops/samsung-galaxy-book4-pro.jpg';
+  if (m.includes('blade') || b === 'razer') return '/images/laptops/razer-blade-16.jpg';
+
+  if (c.includes('gaming')) return '/images/laptops/asus-rog-zephyrus-g16.jpg';
+  if (c.includes('business')) return '/images/laptops/thinkpad-x1-carbon.jpg';
+  if (c.includes('creator')) return '/images/laptops/macbook-pro-16.jpg';
+  if (c.includes('student')) return '/images/laptops/acer-aspire-5.jpg';
+  return '/images/laptops/dell-xps-14.jpg';
+}
+
+function backfillLaptopImages(db) {
+  const rows = db.prepare("SELECT id, brand, model_name, category, image_url FROM laptops WHERE image_url IS NULL OR image_url = ''").all();
+  if (!rows.length) return;
+  const upd = db.prepare('UPDATE laptops SET image_url = ? WHERE id = ?');
+  for (const r of rows) {
+    upd.run(resolveLaptopImageUrl(r.brand, r.model_name, r.category), r.id);
+  }
 }
 
 function seedInitialData(db) {
@@ -938,7 +977,7 @@ function seedInitialData(db) {
       item.rating,
       item.review_count,
       item.description,
-      ''
+      resolveLaptopImageUrl(item.brand, item.model_name, item.category)
     );
     item._insertedId = Number(res.lastInsertRowid);
   }

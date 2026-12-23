@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="lhBg" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4F46E5"/>
+      <stop offset="52%" stop-color="#0EA5E9"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+    <linearGradient id="lhScreen" x1="16" y1="16" x2="48" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="55%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#A5F3FC"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="58" height="58" rx="16" fill="url(#lhBg)"/>
+  <rect x="4.5" y="4.5" width="55" height="55" rx="14.5" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/>
+  <!-- Laptop Screen -->
+  <rect x="14" y="16" width="36" height="23" rx="3.5" fill="#0B1120" stroke="#FFFFFF" stroke-width="2.2"/>
+  <rect x="17.5" y="19.5" width="29" height="16" rx="1.5" fill="url(#lhScreen)" fill-opacity="0.92"/>
+  <!-- Hub Pulse Node inside screen -->
+  <path d="M23 30.5L29 24.5L34 28.5L41 22" stroke="#4F46E5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="41" cy="22" r="2.2" fill="#F59E0B"/>
+  <!-- Laptop Base -->
+  <path d="M10 42.5C10 41.4 10.9 40.5 12 40.5H52C53.1 40.5 54 41.4 54 42.5V43.5C54 45.4 52.4 47 50.5 47H13.5C11.6 47 10 45.4 10 43.5V42.5Z" fill="#FFFFFF"/>
+  <rect x="26" y="42" width="12" height="1.8" rx="0.9" fill="#4F46E5"/>
+</svg>

@@ -136,87 +136,36 @@ async function apiFetch(url, options = {}) {
   return data;
 }
 
-// --- Studio Laptop SVG Illustration Generator ---
-function getChassisColors(laptop) {
-  const c = (laptop.color || '').toLowerCase();
-  if (c.includes('black') || c.includes('obsidian') || c.includes('midnight') || c.includes('carbon')) {
-    return { shell: '#1e293b', bezel: '#090d16', deck: '#334155', base: '#0f172a' };
-  }
-  if (c.includes('blue') || c.includes('sapphire')) {
-    return { shell: '#1e3a5f', bezel: '#0b1628', deck: '#2b4c7e', base: '#152842' };
-  }
-  if (c.includes('starlight') || c.includes('white') || c.includes('pearl')) {
-    return { shell: '#e2e8f0', bezel: '#1e293b', deck: '#cbd5e1', base: '#94a3b8' };
-  }
-  return { shell: '#94a3b8', bezel: '#111827', deck: '#cbd5e1', base: '#64748b' };
+// --- Real Studio Laptop Photo Resolver ---
+function resolveLaptopPhoto(laptop) {
+  if (laptop.image_url) return laptop.image_url;
+  const b = (laptop.brand || '').toLowerCase();
+  const m = (laptop.model_name || '').toLowerCase();
+  const c = (laptop.category || '').toLowerCase();
+
+  if (m.includes('macbook pro')) return '/images/laptops/macbook-pro-16.jpg';
+  if (m.includes('macbook') || b === 'apple') return '/images/laptops/macbook-air-m3.jpg';
+  if (m.includes('xps') || b === 'dell') return '/images/laptops/dell-xps-14.jpg';
+  if (m.includes('spectre') || c.includes('2-in-1')) return '/images/laptops/hp-spectre-x360.jpg';
+  if (m.includes('elitebook') || b === 'hp') return '/images/laptops/hp-elitebook-845.png';
+  if (m.includes('surface') || b === 'microsoft') return '/images/laptops/surface-laptop-7.jpg';
+  if (m.includes('zephyrus') || m.includes('rog')) return '/images/laptops/asus-rog-zephyrus-g16.jpg';
+  if (m.includes('chromebook') || m.includes('cx34')) return '/images/laptops/asus-chromebook-cx34.png';
+  if (m.includes('vivobook') || b === 'asus') return '/images/laptops/asus-vivobook-16.png';
+  if (m.includes('legion')) return '/images/laptops/lenovo-legion-slim-5.jpg';
+  if (m.includes('thinkpad') || b === 'lenovo') return '/images/laptops/thinkpad-x1-carbon.jpg';
+  if (m.includes('katana') || b === 'msi') return '/images/laptops/msi-katana-15.jpg';
+  if (m.includes('nitro')) return '/images/laptops/acer-nitro-v15.jpg';
+  if (m.includes('aspire') || b === 'acer') return '/images/laptops/acer-aspire-5.jpg';
+  if (m.includes('galaxy') || b === 'samsung') return '/images/laptops/samsung-galaxy-book4-pro.jpg';
+  if (m.includes('blade') || b === 'razer') return '/images/laptops/razer-blade-16.jpg';
+  return '/images/laptops/dell-xps-14.jpg';
 }
 
-function renderLaptopStudioSvg(laptop) {
-  const colors = getChassisColors(laptop);
-  const isGaming = laptop.category === 'Gaming';
-  const isCreator = laptop.category === 'Creator' || laptop.panel_type === 'OLED';
-  const isApple = laptop.brand === 'Apple';
-  const isThinkPad = laptop.brand === 'Lenovo' && laptop.model_name.toLowerCase().includes('thinkpad');
-
-  let gradStart = '#0f172a';
-  let gradMid = '#2563eb';
-  let gradEnd = '#38bdf8';
-  if (isGaming) {
-    gradStart = '#140b29';
-    gradMid = '#be123c';
-    gradEnd = '#f97316';
-  } else if (isCreator) {
-    gradStart = '#0f172a';
-    gradMid = '#7c3aed';
-    gradEnd = '#ec4899';
-  } else if (isApple) {
-    gradStart = '#0c4a6e';
-    gradMid = '#0284c7';
-    gradEnd = '#f59e0b';
-  }
-
-  const uid = `g_${laptop.id}_${Math.random().toString(36).slice(2, 6)}`;
-  const keyStroke = isGaming ? '#f43f5e' : '#94a3b8';
-
-  return `
-    <svg viewBox="0 0 210 132" width="188" height="118" aria-hidden="true">
-      <defs>
-        <linearGradient id="${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="${gradStart}"/>
-          <stop offset="55%" stop-color="${gradMid}"/>
-          <stop offset="100%" stop-color="${gradEnd}"/>
-        </linearGradient>
-      </defs>
-      <!-- Outer Lid -->
-      <rect x="28" y="8" width="154" height="88" rx="7" fill="${colors.bezel}" stroke="${colors.shell}" stroke-width="2.5"/>
-      <!-- Glowing Screen -->
-      <rect x="34" y="14" width="142" height="76" rx="3" fill="url(#${uid})"/>
-      <!-- Abstract Wallpaper Curves -->
-      <path d="M34 68 Q75 40 112 58 T176 42 L176 90 L34 90 Z" fill="rgba(255,255,255,0.16)"/>
-      <circle cx="148" cy="34" r="14" fill="rgba(255,255,255,0.18)"/>
-      ${isApple ? `<rect x="96" y="14" width="18" height="4" rx="1.5" fill="${colors.bezel}"/>` : ''}
-      <!-- Screen Spec Callout -->
-      <rect x="42" y="23" width="76" height="18" rx="4" fill="rgba(15,23,42,0.7)"/>
-      <text x="48" y="35" fill="#fff" font-size="8.5" font-weight="700" font-family="sans-serif">${laptop.display_size_inch}" ${escapeHtml(laptop.panel_type)} ${laptop.refresh_rate_hz}Hz</text>
-      ${
-        laptop.graphics_type === 'Dedicated'
-          ? `<rect x="42" y="46" width="60" height="15" rx="4" fill="rgba(16,185,129,0.88)"/>
-             <text x="47" y="56.5" fill="#fff" font-size="7.5" font-weight="800" font-family="sans-serif">RTX / GPU</text>`
-          : ''
-      }
-      <!-- Keyboard Deck Perspective -->
-      <polygon points="28,96 182,96 202,118 8,118" fill="${colors.deck}" stroke="${colors.shell}" stroke-width="1"/>
-      <!-- Keyboard Keys Grid -->
-      <line x1="36" y1="101" x2="174" y2="101" stroke="${keyStroke}" stroke-width="2" stroke-dasharray="7 3" opacity="0.85"/>
-      <line x1="31" y1="105" x2="179" y2="105" stroke="${keyStroke}" stroke-width="2" stroke-dasharray="8 3" opacity="0.85"/>
-      ${isThinkPad ? `<circle cx="105" cy="103" r="2.2" fill="#ef4444"/>` : ''}
-      <!-- Trackpad -->
-      <rect x="82" y="109" width="46" height="7" rx="2" fill="rgba(15,23,42,0.22)"/>
-      <!-- Front Lip -->
-      <rect x="8" y="118" width="194" height="5" rx="2.5" fill="${colors.base}"/>
-      <rect x="92" y="118" width="26" height="2" rx="1" fill="${colors.shell}"/>
-    </svg>
-  `;
+function renderLaptopPhotoHtml(laptop, cls = 'laptop-photo') {
+  const src = resolveLaptopPhoto(laptop);
+  const alt = `${laptop.brand} ${laptop.model_name}`;
+  return `<img class="${cls}" src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" loading="lazy" onerror="this.onerror=null;this.src='/images/laptops/dell-xps-14.jpg';" />`;
 }
 
 // --- Initialization & Navigation ---
@@ -1113,7 +1062,7 @@ function renderCustomerResults() {
                 ${isSaved ? '&#9829;' : '&#9825;'}
               </button>
             </div>
-            <div class="studio-svg-wrap">${renderLaptopStudioSvg(l)}</div>
+            <div class="studio-photo-wrap">${renderLaptopPhotoHtml(l)}</div>
             <div class="studio-bottom-actions">
               <span>${l.weight_kg} kg &bull; ${l.battery_life_hours}h</span>
               <button type="button" class="compare-check-pill ${isCompare ? 'checked' : ''}" data-toggle-compare="${idx}">
@@ -1222,9 +1171,9 @@ function openProductDetailModal(groupIndex, preselectLaptopId = null) {
 
   document.getElementById('detailBody').innerHTML = `
     <div class="detail-top-grid">
-      <div class="laptop-studio-box" style="min-height:210px">
+      <div class="laptop-studio-box" style="min-height:220px">
         <span class="brand-pill">${escapeHtml(l.brand)}</span>
-        <div class="studio-svg-wrap">${renderLaptopStudioSvg(l)}</div>
+        <div class="studio-photo-wrap">${renderLaptopPhotoHtml(l)}</div>
         <div class="muted" style="font-size:0.78rem">${l.weight_kg} kg &bull; ${l.battery_life_hours} hrs battery</div>
       </div>
       <div>
@@ -1485,8 +1434,13 @@ function renderBusinessInventory() {
                 return `
                   <tr class="${l.is_out_of_stock ? 'is-oos' : ''}">
                     <td>
-                      <strong>${escapeHtml(l.brand)} ${escapeHtml(l.model_name)}</strong>
-                      <div class="muted" style="font-size:0.75rem">${escapeHtml(l.category)} ${l.sku ? '• ' + escapeHtml(l.sku) : ''}</div>
+                      <div style="display:flex; align-items:center; gap:10px;">
+                        ${renderLaptopPhotoHtml(l, 'table-thumb')}
+                        <div>
+                          <strong>${escapeHtml(l.brand)} ${escapeHtml(l.model_name)}</strong>
+                          <div class="muted" style="font-size:0.75rem">${escapeHtml(l.category)} ${l.sku ? '• ' + escapeHtml(l.sku) : ''}</div>
+                        </div>
+                      </div>
                     </td>
                     <td>${escapeHtml(l.processor_tier)}<div class="muted" style="font-size:0.74rem">${escapeHtml(l.gpu_model)}</div></td>
                     <td>${l.ram_gb}GB ${escapeHtml(l.ram_type)}<div class="muted" style="font-size:0.74rem">${formatStorage(l.storage_gb)} ${escapeHtml(l.storage_type)}</div></td>
@@ -1536,7 +1490,7 @@ function renderBusinessInventory() {
               <span class="brand-pill">${escapeHtml(l.brand)}</span>
               <span class="stock-pill ${stockClass}">${stockLabel}</span>
             </div>
-            <div class="studio-svg-wrap">${renderLaptopStudioSvg(l)}</div>
+            <div class="studio-photo-wrap">${renderLaptopPhotoHtml(l)}</div>
             <div class="muted" style="font-size:0.74rem">${l.sku ? 'SKU: ' + escapeHtml(l.sku) : escapeHtml(l.color)}</div>
           </div>
 
@@ -1689,6 +1643,8 @@ function openLaptopModal(laptop = null) {
   document.getElementById('fWeight').value = laptop?.weight_kg ?? 1.4;
   document.getElementById('fBatteryHours').value = laptop?.battery_life_hours ?? 12;
   document.getElementById('fBatteryWh').value = laptop?.battery_wh ?? 60;
+  document.getElementById('fImageUrl').value = laptop?.image_url || '';
+  document.getElementById('fImagePreset').value = '';
   document.getElementById('fDescription').value = laptop?.description || '';
 
   renderPortsCheckboxes(laptop?.ports_features || []);
@@ -1740,6 +1696,7 @@ async function handleSaveLaptop(e) {
     battery_life_hours: Number(document.getElementById('fBatteryHours').value),
     battery_wh: Number(document.getElementById('fBatteryWh').value || 60),
     ports_features: ports,
+    image_url: document.getElementById('fImageUrl').value.trim(),
     description: document.getElementById('fDescription').value.trim()
   };
 
@@ -2072,6 +2029,11 @@ function bindEvents() {
   });
   document.getElementById('fStockQty').addEventListener('input', (e) => {
     document.getElementById('fOutOfStock').checked = Number(e.target.value) <= 0;
+  });
+  document.getElementById('fImagePreset').addEventListener('change', (e) => {
+    if (e.target.value) {
+      document.getElementById('fImageUrl').value = e.target.value;
+    }
   });
 
   document.getElementById('bizInventoryList').addEventListener('click', async (e) => {

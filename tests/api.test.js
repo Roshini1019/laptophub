@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -370,6 +371,45 @@ test('Customer store pickup reservations sync to shopkeeper dashboard', async ()
     });
     assert.equal(updated.status, 200);
     assert.equal(updated.body.reservation.status, 'Ready for Pickup');
+  } finally {
+    server.close();
+  }
+});
+
+test('All seeded laptops resolve to existing real image assets served with valid MIME types', async () => {
+  const { server, baseUrl } = await startTestServer();
+  try {
+    const custLogin = await reqJson(baseUrl, '/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: 'customer@laptophub.com',
+        password: 'Demo@123',
+        expectedRole: 'customer'
+      })
+    });
+    const res = await reqJson(baseUrl, '/api/customer/laptops?includeOutOfStock=1', {
+      headers: { Authorization: `Bearer ${custLogin.body.token}` }
+    });
+    assert.equal(res.status, 200);
+    assert.ok(res.body.listings.length >= 16);
+
+    const uniqueImages = [...new Set(res.body.listings.map((l) => l.image_url))];
+    for (const imgUrl of uniqueImages) {
+      assert.ok(imgUrl.startsWith('/images/laptops/'), `Expected local studio image path, got: ${imgUrl}`);
+      const diskPath = path.resolve('public', imgUrl.slice(1));
+      assert.ok(fs.existsSync(diskPath), `Missing image file on disk: ${diskPath}`);
+
+      const imgRes = await fetch(`${baseUrl}${imgUrl}`);
+      assert.equal(imgRes.status, 200);
+      assert.ok(
+        imgRes.headers.get('content-type').startsWith('image/'),
+        `Invalid MIME type for ${imgUrl}: ${imgRes.headers.get('content-type')}`
+      );
+    }
+
+    const logoRes = await fetch(`${baseUrl}/logo.svg`);
+    assert.equal(logoRes.status, 200);
+    assert.equal(logoRes.headers.get('content-type'), 'image/svg+xml');
   } finally {
     server.close();
   }
